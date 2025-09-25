@@ -93,8 +93,6 @@ pub mod token_program_contract {
 
     pub fn transfer(ctx:Context<Transfer>,amount:u64)->Result<()>{
 
-        let token_mint = &ctx.accounts.token_mint;
-        let sender = &ctx.accounts.sender;
         let sender_ata = &mut ctx.accounts.sender_ata;
         let receiver_ata = &mut ctx.accounts.receiver_ata;
 
@@ -116,17 +114,28 @@ pub mod token_program_contract {
         Ok(())
     }
 
-    pub fn freeze_account(ctx:Context<FreezeAccount>)->Result<()>{
+    // pub fn freeze_account(ctx:Context<FreezeAccount>)->Result<()>{
 
-        let user_ata = &mut ctx.accounts.user_ata;
+    //     let user_ata = &mut ctx.accounts.user_ata;
 
-        user_ata.state = ATAState::FREEZED;
+    //     user_ata.state = ATAState::FREEZED;
 
-        Ok(())
-    }
+    //     Ok(())
+    // }
 
-    pub fn unfreeze_account(ctx: Context<UnFreezeAccount>) -> Result<()> {
-        ctx.accounts.user_ata.state = ATAState::INITIALIZED;
+    // pub fn unfreeze_account(ctx: Context<UnFreezeAccount>) -> Result<()> {
+    //     ctx.accounts.user_ata.state = ATAState::INITIALIZED;
+    //     Ok(())
+    // }
+
+    pub fn set_freeze_state(ctx: Context<FreezeCtx>, frozen:bool)->Result<()>{
+        let ata = &mut ctx.accounts.user_ata;
+
+        ata.state = if frozen {
+            ATAState::FREEZED
+        }else{
+            ATAState::INITIALIZED
+        };
         Ok(())
     }
 
@@ -268,42 +277,18 @@ pub struct Transfer<'info>{
 
 }
 
+// #[derive(Accounts)]
+// pub struct FreezeAccount<'info> {
+//     pub ctx: FreezeCtx<'info>,
+// }
+
+// #[derive(Accounts)]
+// pub struct UnFreezeAccount<'info> {
+//     pub ctx: FreezeCtx<'info>,
+// }
 
 #[derive(Accounts)]
-pub struct FreezeAccount<'info>{
-    pub signer: Signer<'info>,
-
-    /// CHECK: 
-    pub mint_authority:AccountInfo<'info>,
-
-    #[account(
-        seeds = [
-            b"mint",
-            mint_authority.key().as_ref() 
-        ],
-        bump = token_mint.bump,
-        constraint = token_mint.freeze_authority == Some(signer.key()) @TokenProgramError::FreezeAuthorityRequired
-    )]
-    pub token_mint : Account<'info,TokenMint>,
-
-    /// CHECK: 
-    pub user: AccountInfo<'info>,
-
-    #[account(
-        mut,
-        seeds = [
-            b"user_ata",
-            user.key().as_ref(),
-            token_mint.key().as_ref()
-        ],
-        bump = user_ata.bump,
-        constraint = user_ata.mint == token_mint.key() @TokenProgramError::InvalidMint,
-    )]
-    pub user_ata : Account<'info,ATA>,
-}
-
-#[derive(Accounts)]
-pub struct UnFreezeAccount<'info>{
+pub struct FreezeCtx<'info>{
     pub signer: Signer<'info>,
 
     /// CHECK: 
